@@ -74,7 +74,7 @@ export function create(el, ctx) {
                     <div class="pie-block">
                         ${pie(pieData, { size: 220, scope: 'g', center: minsToHM(total), sub: 'TOTAL', label: 'Répartition des heures par type' })}
                         <ul class="legend" aria-label="Légende">${pieData.map((d, i) => html`
-                            <li class="legend-item ${d.cls}" data-lk="g-${i}" ${d.loads ? html`title="Dont ${minsToHM(d.loads)} saisies sur des Racks ${d.key}"` : ''}><span class="dot"></span><span class="legend-label">${d.label}${d.loads ? html` <small class="legend-sub">dont Racks ${minsToHM(d.loads)}</small>` : ''}</span>
+                            <li class="legend-item ${d.cls}" data-lk="g-${i}" ${d.loads ? html`title="Dont ${minsToHM(d.loads)} saisies sur des Racks ${d.label}"` : ''}><span class="dot"></span><span class="legend-label">${d.label}${d.loads ? html` <small class="legend-sub">dont Racks ${minsToHM(d.loads)}</small>` : ''}</span>
                                 <span class="legend-pct">${Math.round(d.mins / total * 100)} %</span><span class="legend-hm">${minsToHM(d.mins)}</span></li>`)}</ul>
                     </div>
                     ${prodBox(affaires, all)}

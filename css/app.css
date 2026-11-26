@@ -118,7 +118,7 @@
         --backdrop: rgba(0,0,0,.45);
 
         /* Types de saisie (couleurs de CATÉGORIES : sens métier, jamais en décoration) */
-        --type-DE: #6cb8ff; --type-DE_NP: #8fbbe8; --type-DE_COMP: #6ec1ff; --type-VERIFICATION: #f5c518;
+        --type-DE: #6cb8ff; --type-DE_NP: #8fbbe8; --type-DE_COMP: #6ec1ff; --type-VERIFICATION: #f5c518; --type-VERIFICATION_DE: #e6d36a;
         --type-ECA: #00e4a8; --type-ECA_NP: #7ad6b6; --type-ECA_REP: #33d9a5; --type-CD: #ff8f8f;
         --type-CD_REP: #ff9e9e; --type-REVIEW_CD: #ff9a7d; --type-REUNION: #ffa85c; --type-FORMATION: #7be37b;
         --type-CONCEPTION3D: #22d3ee; --type-CODE: #ee98d3; --type-MEP: #fb9d52; --type-REVIEW_ECA: #2ecf7a;
@@ -132,7 +132,7 @@
 
     /* Classes de couleur → variable --tc (utilisée par badges, pastilles, tranches…) */
     .t-DE { --tc: var(--type-DE); } .t-DE_NP { --tc: var(--type-DE_NP); } .t-DE_COMP { --tc: var(--type-DE_COMP); }
-    .t-VERIFICATION { --tc: var(--type-VERIFICATION); } .t-ECA { --tc: var(--type-ECA); } .t-ECA_NP { --tc: var(--type-ECA_NP); }
+    .t-VERIFICATION { --tc: var(--type-VERIFICATION); } .t-VERIFICATION_DE { --tc: var(--type-VERIFICATION_DE); } .t-ECA { --tc: var(--type-ECA); } .t-ECA_NP { --tc: var(--type-ECA_NP); }
     .t-ECA_REP { --tc: var(--type-ECA_REP); } .t-CD { --tc: var(--type-CD); } .t-CD_REP { --tc: var(--type-CD_REP); }
     .t-REVIEW_CD { --tc: var(--type-REVIEW_CD); } .t-REUNION { --tc: var(--type-REUNION); } .t-FORMATION { --tc: var(--type-FORMATION); }
     .t-CONCEPTION3D { --tc: var(--type-CONCEPTION3D); } .t-CODE { --tc: var(--type-CODE); } .t-MEP { --tc: var(--type-MEP); }

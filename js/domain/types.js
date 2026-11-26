@@ -17,6 +17,7 @@ export const BUILTIN_TYPES = [
     { code: 'DE',             label: 'DE' },
     { code: 'DE_NP',          label: 'DE - Tps non prod.' },
     { code: 'DE_COMP',        label: 'DE - complément' },
+    { code: 'VERIFICATION_DE', label: 'Vérification DE' },
     { code: 'ECA',            label: 'ECA' },
     { code: 'REVIEW_ECA',     label: 'Review ECA' },
     { code: 'ECA_NP',         label: 'ECA - Tps non prod.' },
@@ -39,17 +40,22 @@ export const BUILTIN_TYPES = [
 const BUILTIN = new Map(BUILTIN_TYPES.map(t => [t.code, t.label]));
 
 /**
- * Familles « par Rack » (anciennement « Load ») : un type de base (CD, MEP) peut être découpé, PAR AFFAIRE, en Racks.
- *   - chaque famille a SA liste de Racks sur l'affaire (`field`) et donc ses propres budgets
- *     (ex. CD Rack 1 = 10 h, MEP Rack 1 = 15 h) ;
- *   - code d'une saisie : `<prefix><Rack>` (CD_RACK_1, MEP_RACK_2…) ;
+ * Familles « par Rack » (anciennement « Load ») : DE, Vérification DE, ECA, CD et MEP se découpent, PAR AFFAIRE, en Racks.
+ *   - un Rack existe dans toutes les familles ; chacune a ses propres budgets (ex. CD Rack 1 = 10 h, ECA Rack 1 = 15 h) ;
+ *   - listes enregistrées sur l'affaire : `loads` (CD) et `mepLoads` (MEP). Les familles sans `field`
+ *     (DE, Vérification DE, ECA) suivent ces numéros : pas de nouveau champ en base ;
+ *   - code d'une saisie : `<prefix><Rack>` (CD_RACK_1, ECA_RACK_2…) ;
  *   - vues globales (tableau de bord) : un Rack se cumule dans le type de base de sa famille.
- *   - le code GPAO d'un Rack est porté par l'affaire (`gpao[numéro]`), commun à CD et MEP.
+ *   - le code GPAO d'un Rack est porté par l'affaire (`gpao[numéro]`), commun à toutes les familles.
  *     Les autres types de la famille (reprise, review…) ne sont PAS cumulés.
  */
+const family = (fam, name, prefix, shift, field = null) => Object.freeze({ fam, name, prefix, shift, field });
 export const LOAD_FAMILIES = Object.freeze([
-    Object.freeze({ fam: 'CD',  field: 'loads',    prefix: 'CD_RACK_' }),
-    Object.freeze({ fam: 'MEP', field: 'mepLoads', prefix: 'MEP_RACK_' })
+    family('DE', 'DE', 'DE_RACK_', 2),
+    family('VERIFICATION_DE', 'Vérification DE', 'VERIFICATION_DE_RACK_', 7),
+    family('ECA', 'ECA', 'ECA_RACK_', 4),
+    family('CD', 'CD', 'CD_RACK_', 0, 'loads'),
+    family('MEP', 'MEP', 'MEP_RACK_', 5, 'mepLoads')
 ]);
 const FAMILY = new Map(LOAD_FAMILIES.map(f => [f.fam, f]));
 /** Préfixe des Racks CD (anciennement « Loads » : CD_LOAD_A → CD_RACK_1). */
@@ -62,9 +68,17 @@ const CODE_RE = /^[A-Z0-9_]{1,40}$/;
 
 /** Famille d'un code de Load (`{fam, field, prefix}`), ou null si ce n'est pas un Load. */
 export const loadFamily = code => typeof code === 'string' ? LOAD_FAMILIES.find(f => code.startsWith(f.prefix)) || null : null;
-/** Le code du type contient-il la famille (« CD », « MEP ») comme mot ? CD, CD_REP, REVIEW_CD, CD_RACK_1… → CD. */
-export const inFamily = (code, fam) => typeof code === 'string' && code.split('_').includes(fam);
-/** Type « Load » (CD ou MEP) ? */
+/**
+ * Le code du type appartient-il à la famille ? CD, CD_REP, REVIEW_CD, CD_RACK_1… → CD.
+ * « Vérification DE » est une famille à part : elle ne compte pas dans DE.
+ */
+export const inFamily = (code, fam) => {
+    if (typeof code !== 'string') return false;
+    const verif = code === 'VERIFICATION_DE' || code.startsWith('VERIFICATION_DE_');
+    if (verif || fam === 'VERIFICATION_DE') return verif && fam === 'VERIFICATION_DE';
+    return code.split('_').includes(fam);
+};
+/** Type « Rack » ? */
 export const isLoadType = code => loadFamily(code) !== null;
 /** Nom du Load d'un code (CD_RACK_1 → « 1 »), ou '' si ce n'est pas un Load. */
 export const loadName = code => { const f = loadFamily(code); return f ? code.slice(f.prefix.length) : ''; };
@@ -74,16 +88,22 @@ export const loadName = code => { const f = loadFamily(code); return f ? code.sl
  * @param {'CD'|'MEP'} [fam]
  */
 export const loadType = (load, fam = 'CD') => FAMILY.get(fam).prefix + load;
+/** Numéros de Rack d'une affaire, toutes listes confondues, triés. */
+export const rackNumbers = aff => [...new Set([...(aff?.loads || []), ...(aff?.mepLoads || [])])].sort((x, y) => x - y);
 /** Loads d'une famille sur une affaire (tableau, jamais null). */
-export const loadsOf = (aff, fam) => (aff && Array.isArray(aff[FAMILY.get(fam).field])) ? aff[FAMILY.get(fam).field] : [];
+export const loadsOf = (aff, fam) => {
+    const { field } = FAMILY.get(fam);
+    if (!field) return rackNumbers(aff);
+    return (aff && Array.isArray(aff[field])) ? aff[field] : [];
+};
 /**
  * Loads d'une affaire, par famille (familles sans Load omises).
- * @returns {{fam:string, field:string, loads:string[], codes:string[]}[]}
+ * @returns {{fam:string, name:string, loads:string[], codes:string[]}[]}
  */
 export const affLoadGroups = aff => LOAD_FAMILIES
-    .map(f => { const loads = loadsOf(aff, f.fam); return { fam: f.fam, field: f.field, loads, codes: loads.map(l => f.prefix + l) }; })
+    .map(f => { const loads = loadsOf(aff, f.fam); return { fam: f.fam, name: f.name, loads, codes: loads.map(l => f.prefix + l) }; })
     .filter(g => g.loads.length);
-/** Tous les codes de Load d'une affaire (CD puis MEP). */
+/** Tous les codes de Rack d'une affaire (DE, Vérification DE, ECA, CD, MEP). */
 export const affLoadCodes = aff => affLoadGroups(aff).flatMap(g => g.codes);
 
 /** Normalise un libellé (majuscules, sans accents, séparateurs → « _ ») — aussi utilisé par l'import CSV. */
@@ -181,7 +201,7 @@ export function typeLabel(code) {
     const t = byCode.get(code);
     if (t) return t.label;
     const f = loadFamily(code);
-    if (f) return f.fam + ' Rack ' + code.slice(f.prefix.length);
+    if (f) return f.name + ' Rack ' + code.slice(f.prefix.length);
     return code || '?';
 }
 
@@ -191,8 +211,8 @@ export function typeClass(code) {
     if (t) return t.custom ? 'pal-' + t.color : 't-' + code;
     const f = loadFamily(code);
     if (f) {
-        // Palette décalée pour MEP : « CD Rack 1 » et « MEP Rack 1 » ne partagent pas la même couleur.
-        const c = (parseInt(code.slice(f.prefix.length), 10) || 1) - 1 + (f.fam === 'MEP' ? LOAD_PALETTE_SIZE / 2 : 0);
+        // Palette décalée par famille : « CD Rack 1 » et « MEP Rack 1 » ne partagent pas la même couleur.
+        const c = (parseInt(code.slice(f.prefix.length), 10) || 1) - 1 + f.shift;
         return 'load-' + ((c % LOAD_PALETTE_SIZE) + LOAD_PALETTE_SIZE) % LOAD_PALETTE_SIZE;
     }
     return 't-AUTRE';

@@ -103,9 +103,8 @@ export function create(el, ctx) {
                     Un type masqué n'est plus proposé à la saisie ; ses heures restent comptées.
                     <b>Sans budget</b> (icône jauge) : le type reste proposé à la saisie mais est rangé à part (« Sans budget par défaut »)
                     dans la liste déroulante de la fenêtre Budgets d'une affaire ; tu peux quand même lui allouer des heures.</p>
-                <p class="settings-help"><b>Racks :</b> CD et MEP se découpent par rack dans chaque affaire (Suivi → affaire → Racks),
-                    avec un budget et un code GPAO par Rack. Au tableau de bord, « CD Rack 1 » est compté dans <b>CD</b> et « MEP Rack 1 » dans <b>MEP</b>
-                    (les reprises et reviews restent à part).</p>
+                <p class="settings-help"><b>Racks :</b> DE, Vérification DE, ECA, CD et MEP se découpent par rack dans chaque affaire (Suivi → affaire → Racks),
+                    avec un budget par Rack et un code GPAO commun. Au tableau de bord, chaque Rack est compté dans son type de base (« ECA Rack 1 » dans <b>ECA</b>).</p>
                 <ol class="type-list" data-role="types" aria-label="Types de travail, dans l'ordre">
                     ${list.map((t, i) => row(t, u, i, list.length))}
                 </ol>

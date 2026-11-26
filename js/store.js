@@ -283,26 +283,23 @@ export function deleteEntry(id) {
 }
 
 /**
- * Retire un Rack d'une affaire : budget supprimé (et code GPAO si l'autre famille n'utilise plus ce Rack), saisies du Load reclassées dans le type de base
- * de sa famille (CD ou MEP), en un seul lot.
+ * Retire un Rack d'une affaire (toutes familles) : budgets et code GPAO supprimés, saisies du Rack reclassées
+ * dans le type de base de leur famille (DE, Vérification DE, ECA, CD, MEP), en un seul lot.
  * @param {string} affId
  * @param {string} load numéro du Rack (1, 2…)
- * @param {'CD'|'MEP'} [fam]
  */
-export function removeLoad(affId, load, fam = 'CD') {
+export function removeLoad(affId, load) {
     const cur = affaires.get(affId); if (!cur) return;
-    const f = LOAD_FAMILIES.find(x => x.fam === fam); if (!f) return;
-    const key = f.prefix + load;
-    const budgets = { ...cur.budgets }; delete budgets[key];
-    const next = { ...cur, [f.field]: cur[f.field].filter(l => l !== load), budgets };
-    const stillUsed = [...next.loads, ...next.mepLoads].includes(load);
-    if (!stillUsed) { next.gpao = { ...cur.gpao }; delete next.gpao[load]; }
-    const a = canonAffaire(next);
+    const keys = new Map(LOAD_FAMILIES.map(f => [f.prefix + load, f.fam]));
+    const budgets = { ...cur.budgets }; keys.forEach((_, k) => delete budgets[k]);
+    const gpao = { ...cur.gpao }; delete gpao[load];
+    const keep = list => list.filter(l => l !== load);
+    const a = canonAffaire({ ...cur, loads: keep(cur.loads), mepLoads: keep(cur.mepLoads), budgets, gpao });
     affaires.set(affId, a);
     const byMonth = {};
     months.forEach((mo, mid) => mo.entries.forEach((e, eid) => {
-        if (e.affaireId === affId && e.type === key) {
-            const ne = { ...e, type: f.fam }; mo.entries.set(eid, ne); (byMonth[mid] ||= {})[eid] = ne;
+        if (e.affaireId === affId && keys.has(e.type)) {
+            const ne = { ...e, type: keys.get(e.type) }; mo.entries.set(eid, ne); (byMonth[mid] ||= {})[eid] = ne;
         }
     }));
     invalidate();

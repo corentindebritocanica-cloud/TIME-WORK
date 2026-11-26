@@ -5,7 +5,7 @@
  */
 import { html, mount as render, on, $, $$, toElement } from '../ui/dom.js';
 import { pie, bindPieHover } from '../ui/pie.js';
-import { typeLabel, typeClass, TYPES, NO_BUDGET, inFamily, sortTypes, loadFamily, loadName, affLoadGroups, affLoadCodes, loadsOf, LOAD_FAMILIES, defaultType } from '../domain/types.js';
+import { typeLabel, typeClass, TYPES, NO_BUDGET, inFamily, sortTypes, loadFamily, loadName, affLoadGroups, affLoadCodes, loadsOf, rackNumbers, LOAD_FAMILIES, defaultType } from '../domain/types.js';
 import { parseDuration, todayISO, fmtNum, minsToHM, minsToDec } from '../domain/time.js';
 import { LOAD_RE, GPAO_RE, cleanLoadName } from '../domain/validate.js';
 import { budgetBar, minutesByType, typeOptions } from './shared.js';
@@ -69,7 +69,7 @@ export function create(el, ctx) {
         const types = sortTypes(Object.keys(mpt));
         const bud = a.budgets;
         const groups = affLoadGroups(a);
-        /** Cumul d'une famille (CD / MEP) : temps et budget de tous ses types ; remplace leurs tuiles (détail en info-bulle). */
+        /** Cumul d'une famille (DE, Vérification DE, ECA, CD, MEP) : temps et budget de tous ses types ; remplace leurs tuiles (détail en info-bulle). */
         const sumFam = (obj, fam) => Object.entries(obj).reduce((s, [k, v]) => inFamily(k, fam) ? s + v : s, 0);
         const famTotals = new Map(groups.map(g => [g.fam, { min: sumFam(mpt, g.fam), bud: sumFam(bud, g.fam) }]));
         const famOfType = t => groups.find(g => inFamily(t, g.fam))?.fam;
@@ -77,13 +77,13 @@ export function create(el, ctx) {
         const pieData = types.map(t => ({ key: t, label: typeLabel(t), mins: mpt[t], cls: typeClass(t) }));
         const scope = 'a' + a.id.replace(/[^A-Za-z0-9]/g, '');
         const sigmaTile = fam => {
-            const ft = famTotals.get(fam), id = `pop-${scope}-${fam}`, over = ft.bud && ft.min > ft.bud * 60;
+            const name = groups.find(g => g.fam === fam).name, ft = famTotals.get(fam), id = `pop-${scope}-${fam}`, over = ft.bud && ft.min > ft.bud * 60;
             const members = sortTypes([...new Set([...Object.keys(mpt), ...Object.keys(bud)])].filter(k => inFamily(k, fam)));
             return html`<div class="tile t-${fam} is-derived has-pop" tabindex="0" aria-describedby="${id}">
-                <span class="tile-label">Σ Racks ${fam}</span><span class="tile-value">${minsToHM(ft.min)}</span>
-                <span class="tile-sub ${over ? 'danger' : ''}">${ft.bud ? Math.round(ft.min / (ft.bud * 60) * 100) + ' % / ' + ft.bud + ' h' : 'cumul des types ' + fam}</span>
+                <span class="tile-label">Σ Racks ${name}</span><span class="tile-value">${minsToHM(ft.min)}</span>
+                <span class="tile-sub ${over ? 'danger' : ''}">${ft.bud ? Math.round(ft.min / (ft.bud * 60) * 100) + ' % / ' + ft.bud + ' h' : 'cumul des types ' + name}</span>
                 <div class="tile-pop" id="${id}" popover="manual" role="tooltip">
-                    <div class="pop-row pop-head"><span>Type ${fam}</span><span>Utilisé</span><span>Budget</span></div>
+                    <div class="pop-row pop-head"><span>Type ${name}</span><span>Utilisé</span><span>Budget</span></div>
                     ${members.map(k => { const m = mpt[k] || 0, b = bud[k] || 0; return html`
                     <div class="pop-row"><span class="pop-type"><span class="dot ${typeClass(k)}" aria-hidden="true"></span>${typeLabel(k)}</span>
                         <span class="num ${b && m > b * 60 ? 'danger' : ''}">${minsToHM(m)}</span><span class="num">${b ? hmB(b) : '—'}</span></div>`; })}
@@ -157,7 +157,6 @@ export function create(el, ctx) {
     const BUD_HELP = 'Format heures:minutes, ex. 12h30 · 12:30 · 12h · 12';
 
     /** Racks (nombre) et budgets (types · heures) : deux boutons qui ouvrent chacun une petite fenêtre. */
-    const rackNumbers = a => [...new Set([...loadsOf(a, 'CD'), ...loadsOf(a, 'MEP')])].sort((x, y) => x - y);
     function budgetBlock(a) {
         const nR = rackNumbers(a).length, nB = Object.keys(a.budgets).length, hB = Object.values(a.budgets).reduce((t, h) => t + h, 0);
         return html`
@@ -316,7 +315,7 @@ export function create(el, ctx) {
         if (ev.target.closest(addSel)) add(); else ev.target.blur();
     }, { signal });
 
-    /** Racks : un numéro crée « CD Rack n » ET « MEP Rack n » avec le même code GPAO ; les budgets restent propres à chacun. */
+    /** Racks : un numéro crée le Rack n dans toutes les familles avec le même code GPAO ; les budgets restent propres à chacun. */
     async function racksDialog(a0) {
         if (!a0) return;
         const id = a0.id;
@@ -327,15 +326,15 @@ export function create(el, ctx) {
             const a = curAff(id), racks = rackNumbers(a);
             index();
             render(popBody(root), html`
-                <p class="dlg-text">Un Rack crée « CD Rack n » et « MEP Rack n » avec le même code GPAO. Les budgets se règlent séparément.</p>
+                <p class="dlg-text">Un Rack n crée DE, Vérification DE, ECA, CD et MEP « Rack n » avec le même code GPAO. Les budgets se règlent séparément.</p>
                 ${racks.length ? html`<ul class="pop-list rack-list">${racks.map(n => {
                     const cnt = entriesOf(id).filter(e => LOAD_FAMILIES.some(f => e.type === f.prefix + n)).length;
                     return html`<li class="rack-row" data-rack="${n}">
                         <span class="badge t-CD">Rack ${n}</span>
                         <input class="control sm" data-act="gpao" value="${a.gpao[n] || ''}" placeholder="Code GPAO" maxlength="30" autocomplete="off" aria-label="Code GPAO du Rack ${n}">
-                        ${pending === n ? html`<span class="rack-confirm">Supprimer ? <small>${cnt ? cnt + ' saisie' + (cnt > 1 ? 's' : '') + ' → CD / MEP' : 'budgets retirés'}</small>
+                        ${pending === n ? html`<span class="rack-confirm">Supprimer ? <small>${cnt ? cnt + ' saisie' + (cnt > 1 ? 's' : '') + ' → type de base' : 'budgets retirés'}</small>
                             <button type="button" class="btn btn-danger btn-sm" data-act="del-yes">Oui</button><button type="button" class="btn btn-ghost btn-sm" data-act="del-no">Non</button></span>`
-                          : html`<button type="button" class="btn-icon danger" data-act="del" aria-label="Supprimer le Rack ${n}" title="Supprimer ce Rack (CD et MEP)">✕</button>`}
+                          : html`<button type="button" class="btn-icon danger" data-act="del" aria-label="Supprimer le Rack ${n}" title="Supprimer ce Rack (toutes familles)">✕</button>`}
                     </li>`; })}</ul>` : html`<p class="empty">Aucun Rack pour cette affaire.</p>`}
                 <div class="pop-add">
                     <span class="label">Ajouter un Rack</span>
@@ -368,7 +367,7 @@ export function create(el, ctx) {
                     if (b.dataset.act === 'add') addRack(root);
                     else if (b.dataset.act === 'del') { pending = n; paint(root); }
                     else if (b.dataset.act === 'del-no') { pending = null; paint(root); }
-                    else if (b.dataset.act === 'del-yes') { pending = null; store.removeLoad(id, n, 'CD'); store.removeLoad(id, n, 'MEP'); paint(root); }
+                    else if (b.dataset.act === 'del-yes') { pending = null; store.removeLoad(id, n); paint(root); }
                 }, { signal });
                 root.addEventListener('change', ev => {
                     const i = ev.target.closest('[data-act="gpao"]'); if (!i) return;

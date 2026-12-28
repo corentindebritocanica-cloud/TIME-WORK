@@ -141,6 +141,7 @@ démarrage : c'est ce bug, pas le code. Contournement documenté (non nécessair
 | 19/10/2026 | Temps productif coché par défaut à la création d'une affaire. Cache SW `tw-2026-10-19-productif-defaut`. Rien de spécifique à l'iPhone. |
 | 21/10/2026 | Colonne Code GPAO dans Imputées (tableau défilant horizontalement sur iPhone, comme les autres colonnes). Cache SW `tw-2026-10-21-imputees-gpao`. |
 | 05/11/2026 | Version du cache du service worker passée à `tw-2026-11-05-budget-hmm` (livraison budgets en heures:minutes). |
+| 28/12/2026 | Bouton **APLD** au pointage (3 puces par jour, vérifié à 430 pt). Cache SW `tw-2026-12-28-apld` : fermer / rouvrir l’app une ou deux fois. |
 
 *Mettre à jour ce document si une version d'iOS change un comportement décrit ici.*
 

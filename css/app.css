@@ -905,7 +905,7 @@
         .container { padding-block: var(--sp-5) var(--sp-4); padding-inline: max(14px, var(--safe-l)) max(14px, var(--safe-r)); }
         .panel { padding: var(--sp-4) 14px; border-radius: var(--r-lg); }
 
-        /* Pointage : jours en liste (nom · heures · décimal / puces Férié-Congé) */
+        /* Pointage : jours en liste (nom · heures · décimal / puces Férié-Congé-APLD) */
         .days { grid-template-columns: 1fr; gap: var(--sp-2); }
         .day {
             grid-template-columns: 3.5rem 1fr auto; grid-template-areas: "name hm dec" "date reasons reasons";
@@ -914,7 +914,7 @@
         }
         .day-name { grid-area: name; } .day-date { grid-area: date; } .hm { grid-area: hm; }
         .day-dec { grid-area: dec; justify-self: end; } .day-reasons { grid-area: reasons; justify-self: end; }
-        .day-reason { display: none; }            /* l'état est déjà porté par la puce Férié / Congé */
+        .day-reason { display: none; }            /* l'état est déjà porté par la puce Férié / Congé / APLD */
         .week-nav { gap: var(--sp-2); & h2 { order: -1; flex-basis: 100%; min-width: 0; font-size: var(--fs-base); } }
         .total-card { padding: var(--sp-5) var(--sp-4); }
         .balance { inset-inline-end: var(--sp-2); }

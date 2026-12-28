@@ -55,7 +55,9 @@ restauration et import CSV ; le bouton rond voisin déconnecte.
   l'avance ne fausse pas le pourcentage ; le bouton **J-0** inclut aujourd'hui. Les
   semaines passées sont comptées en entier.
 
-- **Pointage CEGID** : saisie hebdomadaire des heures, motifs Férié / Congé,
+- **Pointage CEGID** : saisie hebdomadaire des heures, motifs Férié / Congé / APLD (le bouton **APLD**
+  met la journée à 7h06 et ajoute la même durée, type « Autre », sur l'affaire de code
+  `APLD` ; quitter le motif retire cette saisie),
   calculateur de sessions, solde cumulé (7h06 par jour ouvré, 35h30 / semaine).
 - **Par affaire** : tri de la liste par **code affaire**, **client** ou **machine**
   (ou ordre de création) ; un 2ᵉ clic sur le tri actif inverse l'ordre (A→Z / Z→A).
@@ -404,6 +406,7 @@ service cloud.firestore {
 1. **Lot 1 — Correctifs critiques** : perte de données au login, XSS (échappement systématique), accordéons tronqués, solde CEGID de la semaine en cours, règles Firestore (liste blanche + validation), contrastes.
 2. **Lot 2 — Données** : SDK Firebase modulaire, modèle `users/{uid}/months/{YYYY-MM}` avec écritures par champ, `onSnapshot` temps réel, cache IndexedDB natif, suppression du monkey-patch `localStorage`, script de migration.
 3. **Lot 3 — Front** : découpage en modules ES, CSS `@layer` + tokens uniquement, thème sombre, PWA (manifest, service worker, Window Controls Overlay), `<dialog>`, raccourcis clavier, saisie rapide.
+| 2026-12-28 | Fonction | Pointage : bouton **APLD** à côté de Férié / Congé (7h06 au pointage + saisie de 7h06 sur l'affaire APLD, retirée si la journée change ou est effacée). Cache PWA `tw-2026-12-28-apld`. |
 
 ## Structure
 

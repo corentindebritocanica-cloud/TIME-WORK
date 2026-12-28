@@ -1,15 +1,16 @@
 /**
- * Suivi — onglet Pointage CEGID : saisie hebdomadaire (lun → ven), motifs Férié / Congé,
- * solde global, calculateur de sessions et soustraction.
+ * Suivi — onglet Pointage CEGID : saisie hebdomadaire (lun → ven), motifs Férié / Congé / APLD
+ * (APLD impute aussi 7h06 sur l'affaire « APLD »), solde global, calculateur de sessions et soustraction.
  */
 import { html, mount as render, on, $, $$, copyText } from '../ui/dom.js';
 import { computeBalance } from '../domain/balance.js';
 import {
     todayISO, mondayOf, addDays, workWeek, isoWeek, fmtShort, fmtWeekday, fmtWeekdayShort,
-    minsToHM, minsToDec, signedHM, WEEK_TARGET_MIN
+    minsToHM, minsToDec, signedHM, DAY_TARGET_MIN, WEEK_TARGET_MIN
 } from '../domain/time.js';
 
-const REASONS = { ferie: 'Férié', conge: 'Congé' };
+const REASONS = { ferie: 'Férié', conge: 'Congé', apld: 'APLD' };
+const APLD_CODE = 'APLD';       // code de l'affaire qui reçoit les journées APLD
 const CALC_ROWS = 8;
 let weekOffset = 0;           // conservé entre deux visites de la vue
 let activeTab = 'hebdo';
@@ -117,6 +118,27 @@ export function create(root, ctx) {
         }
     }
 
+    /* ─── APLD : la journée est aussi imputée sur l'affaire « APLD » ─── */
+    const apldAffaire = () => store.getAffaires().find(a => a.num.trim().toUpperCase() === APLD_CODE);
+    function apldEntries(iso) {
+        const aff = apldAffaire();
+        return aff ? store.getEntries().filter(e => e.affaireId === aff.id && e.date === iso) : [];
+    }
+    /** Ajoute la saisie de 7h06, sauf si la journée en a déjà une sur l'affaire APLD. */
+    function addApld(aff, iso) {
+        if (apldEntries(iso).length) { ctx.toast('APLD déjà saisie ce jour-là dans l\'affaire.', { kind: 'info' }); return; }
+        store.addEntry({ affaireId: aff.id, date: iso, type: 'AUTRE', minutes: DAY_TARGET_MIN });
+        ctx.toast('7h06 imputées sur l\'affaire APLD (' + fmtShort(iso) + ').');
+    }
+    /** Retire la saisie de 7h06 d'une journée qui quitte le motif APLD. @returns {object[]} saisies retirées */
+    function removeApld(iso) {
+        if (store.getDay(iso)?.reason !== 'apld') return [];
+        const found = apldEntries(iso).find(e => e.minutes === DAY_TARGET_MIN);
+        if (!found) return [];
+        store.deleteEntry(found.id);
+        return [found];
+    }
+
     function refreshReason(card) {
         const r = store.getDay(card.dataset.iso)?.reason;
         if (REASONS[r]) card.dataset.reason = r; else delete card.dataset.reason;
@@ -135,6 +157,7 @@ export function create(root, ctx) {
             if (v === null) { el.setAttribute('aria-invalid', 'true'); el.title = msg; } else { el.removeAttribute('aria-invalid'); el.title = ''; }
         });
         if (h === null || m === null) return;       // valeur hors bornes : non enregistrée
+        if (removeApld(card.dataset.iso).length) ctx.toast('Saisie APLD retirée de l\'affaire.', { kind: 'info' });
         store.setDay(card.dataset.iso, (h || m) ? { h, m, reason: null } : null);   // saisie manuelle : plus de motif
         refreshReason(card);
         if (input.dataset.field === 'h' && input.value.length >= 2) { mIn.focus(); mIn.select(); }
@@ -144,8 +167,13 @@ export function create(root, ctx) {
     function onReason(btn) {
         const card = btn.closest('.day'), iso = card.dataset.iso, reason = btn.dataset.reason;
         const d = store.getDay(iso);
-        if (d && d.reason === reason) store.setDay(iso, { ...d, reason: null });
+        const off = d?.reason === reason;
+        const aff = reason === 'apld' && !off ? apldAffaire() : null;
+        if (reason === 'apld' && !off && !aff) { ctx.toast('Affaire « APLD » introuvable : crée-la dans Affaires.', { kind: 'error' }); return; }
+        if (removeApld(iso).length) ctx.toast('Saisie APLD retirée de l\'affaire.', { kind: 'info' });
+        if (off) store.setDay(iso, { ...d, reason: null });
         else {
+            if (aff) addApld(aff, iso);
             store.setDay(iso, { h: 7, m: 6, reason });
             const [hIn, mIn] = $$('input', card);
             hIn.value = '7'; mIn.value = '06';
@@ -159,9 +187,10 @@ export function create(root, ctx) {
         const before = Object.fromEntries(days.map(iso => [iso, store.getDay(iso)]));
         if (!Object.values(before).some(Boolean)) { ctx.toast('Aucune heure à effacer cette semaine.', { kind: 'info' }); return; }
         if (!await ctx.confirmAction('Effacer la semaine ?', 'Les heures pointées du ' + fmtShort(days[0]) + ' au ' + fmtShort(days[4]) + ' seront supprimées.', 'Effacer', true)) return;
+        const entries = days.flatMap(removeApld);
         days.forEach(iso => store.setDay(iso, null));
         renderHebdo();
-        ctx.toast('Semaine effacée.', { action: { label: 'Annuler', run: () => { store.restore({ days: before }); renderHebdo(); } } });
+        ctx.toast('Semaine effacée.', { action: { label: 'Annuler', run: () => { store.restore({ days: before, entries }); renderHebdo(); } } });
     }
 
     /* ─────────────── Calculateur ─────────────── */

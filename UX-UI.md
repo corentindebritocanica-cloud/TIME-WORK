@@ -237,6 +237,7 @@ et `VERSION`). Sur iPhone, l'icône n'est relue qu'à l'ajout à l'écran d'accu
 | 02/11/2026 | **Info-bulle Σ** : colonnes « Utilisé » / « Budget » désormais communes à toutes les lignes (`subgrid`, chiffres alignés à droite) ; chaque ligne avait sa propre largeur de colonne, d'où le décalage. |
 | 02/11/2026 | **Nouvelle affaire** : champs « Racks CD / MEP » retirés du formulaire (Code · Client · Machine · Ajouter) ; Racks ajoutés ensuite via le bouton « Racks » de l'affaire. |
 | 05/11/2026 | Budgets : saisie et affichage en heures:minutes (« 12h30 »), jamais en décimal ; champs texte avec exemple en placeholder. |
+| 28/12/2026 | **Pointage** : 3ᵉ puce **APLD** (même style que Férié / Congé) ; toast à l'ajout et au retrait de la saisie sur l'affaire. |
 
 *Mettre à jour ce tableau à chaque évolution de l'interface.*
 

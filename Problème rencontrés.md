@@ -553,3 +553,10 @@ Depuis le lot 3, l'app peut aussi être **installée comme PWA** (Edge → ⋯ �
 - **Première tentative (écartée)** : pas de 0,5 h avec affichage « 12,5 h » ; refusée, le décimal n'est pas voulu pour un temps.
 - **Solution** : champs texte au format heures:minutes (`parseBud` : `12h30`, `12:30`, `12h`, `12` ; minutes ≤ 59 ; pas de décimal) et affichage `12h30` (`hmB`) partout. `parseDuration` n'est pas réutilisé car plafonné à 24 h. Les validateurs (`validate.js`, `store.js`) acceptaient déjà les nombres décimaux en base.
 - **Statut** : résolu (à valider à l'écran).
+
+## 2026-12-28 — Bouton APLD au pointage
+
+### 1. Le motif « apld » aurait été perdu à la conversion de l'ancien format
+- **Constat** : `js/migrate.js` (aussi utilisé à la restauration d'une sauvegarde) n'acceptait que les motifs `ferie` et `conge`.
+- **Solution** : `apld` ajouté à la liste acceptée.
+- **Statut** : résolu.

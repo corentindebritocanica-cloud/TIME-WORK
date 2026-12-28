@@ -51,7 +51,7 @@ export function fromLegacy(src) {
         const h = parseInt(src.cegid['h_' + iso], 10) || 0;
         const m = parseInt(src.cegid['m_' + iso], 10) || 0;
         const r = src.cegid['r_' + iso];
-        const reason = (r === 'ferie' || r === 'conge') ? r : null;
+        const reason = (r === 'ferie' || r === 'conge' || r === 'apld') ? r : null;
         if (h || m || reason) days[iso] = canonDay({ h, m, reason });
     });
     return { affaires, entries, days, dropped: norm.dropped };
